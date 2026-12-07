@@ -33,6 +33,8 @@ src_TESTS = \
   build-id.sh \
   invalid-elf.sh \
   endianness.sh \
+  crel-sh-info.sh \
+  section-info.sh \
   contiguous-note-sections.sh \
   no-gnu-hash.sh \
   change-abi.sh \
@@ -146,6 +148,15 @@ main_emit_relocs_LDFLAGS = $(LDFLAGS_local) -Wl,--emit-relocs
 # Test helper: page-aligns an ELF's section header table.
 pad_to_page_SOURCES = pad-to-page.c
 pad_to_page_CFLAGS =
+
+# Native ELF fixtures exercise section-index sh_info without experimental CREL support.
+check_PROGRAMS += section-info section-info-no-pie
+section_info_SOURCES = section-info.c
+section_info_CFLAGS = -fPIE
+section_info_LDFLAGS = -pie
+section_info_no_pie_SOURCES = section-info.c
+section_info_no_pie_CFLAGS = -fno-pie
+section_info_no_pie_LDFLAGS = -no-pie
 
 main_scoped_SOURCES = main.c
 main_scoped_LDADD = -lfoo-scoped $(AM_LDADD)
