@@ -1471,7 +1471,10 @@ void ElfFile<ElfFileParamNames>::rewriteHeaders(Elf_Addr phdrAddress)
                     auto rld_map_addr = rdi((*shdr).get().sh_addr);
                     auto dyn_offset = ((char*)dyn) - ((char*)dyn_table);
                     auto dynamic_addr = rdi((*shdrDynamic).get().sh_addr);
-                    wri(dyn->d_un.d_ptr, rld_map_addr - dyn_offset - dynamic_addr);
+                    /* .dynamic can move past .rld_map, making the offset
+                       negative; it is encoded modulo the ELF address width. */
+                    auto offset = static_cast<decltype(dyn->d_un.d_ptr)>(rld_map_addr - dyn_offset - dynamic_addr);
+                    wri(dyn->d_un.d_ptr, offset);
                 } else {
                     /* ELF file with DT_MIPS_RLD_MAP_REL but without .rld_map
                        is broken, and it's not our job to fix it; yet, we have

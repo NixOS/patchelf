@@ -25,6 +25,7 @@ src_TESTS = \
   set-rpath-library.sh soname.sh shrink-rpath-with-allowed-prefixes.sh \
   set-rpath-rel-map.sh \
   remove-rld-map-rel.sh \
+  mips32-rld-map-rel-negative.sh \
   force-rpath.sh \
   plain-needed.sh \
   output-flag.sh \
@@ -78,7 +79,7 @@ build_TESTS = \
 TESTS = $(src_TESTS) $(build_TESTS)
 
 EXTRA_DIST = no-rpath-prebuild $(src_TESTS) no-rpath-prebuild.sh invalid-elf endianness empty-note \
-			 overlapping-segments-after-rounding short-first-segment.gz
+			 overlapping-segments-after-rounding short-first-segment.gz mips32-rld-map-rel-pie.gz
 
 TESTS_ENVIRONMENT = PATCHELF_DEBUG=1 STRIP=$(STRIP) NM=$(NM) OBJDUMP=$(OBJDUMP) READELF=$(READELF) OBJCOPY=$(OBJCOPY) STRINGS=$(STRINGS)
 
