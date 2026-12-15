@@ -586,9 +586,9 @@ void ElfFile<ElfFileParamNames>::shiftFile(unsigned int extraPages, size_t start
     wri(hdr()->e_phnum, rdi(hdr()->e_phnum) + 1);
     Elf_Phdr & phdr = phdrs.at(rdi(hdr()->e_phnum) - 1);
     wri(phdr.p_type, PT_LOAD);
-    wri(phdr.p_offset, phdrs.at(splitIndex).p_offset - splitShift - shift);
-    wri(phdr.p_paddr, phdrs.at(splitIndex).p_paddr - splitShift - shift);
-    wri(phdr.p_vaddr, phdrs.at(splitIndex).p_vaddr - splitShift - shift);
+    wri(phdr.p_offset, rdi(phdrs.at(splitIndex).p_offset) - splitShift - shift);
+    wri(phdr.p_paddr, rdi(phdrs.at(splitIndex).p_paddr) - splitShift - shift);
+    wri(phdr.p_vaddr, rdi(phdrs.at(splitIndex).p_vaddr) - splitShift - shift);
     wri(phdr.p_filesz, wri(phdr.p_memsz, splitShift + extraBytes));
     wri(phdr.p_flags, PF_R | PF_W);
     wri(phdr.p_align, getPageSize());
