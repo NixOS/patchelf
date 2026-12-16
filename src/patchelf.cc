@@ -283,8 +283,9 @@ static std::string extractString(const FileContents & contents, size_t offset, s
 
 
 template<ElfFileParams>
-ElfFile<ElfFileParamNames>::ElfFile(FileContents fContents)
+ElfFile<ElfFileParamNames>::ElfFile(FileContents fContents, std::string aFileName)
     : fileContents(fContents)
+    , fileName(std::move(aFileName))
 {
     /* Check the ELF header for basic validity. */
     if (fileContents->size() < (off_t) sizeof(Elf_Ehdr)) error("missing ELF header");
@@ -1491,16 +1492,22 @@ void ElfFile<ElfFileParamNames>::rewriteHeaders(Elf_Addr phdrAddress)
         auto &shdr = shdrs.at(i);
         if (rdi(shdr.sh_type) != SHT_SYMTAB && rdi(shdr.sh_type) != SHT_DYNSYM) continue;
         debug("rewriting symbol table section %d\n", i);
-        for (auto & sym : getSectionSpan<Elf_Sym>(shdr)) {
+        auto syms = getSectionSpan<Elf_Sym>(shdr);
+        for (unsigned int entry = 0; entry < syms.size(); ++entry) {
+            auto & sym = syms[entry];
             unsigned int shndx = rdi(sym.st_shndx);
             if (shndx != SHN_UNDEF && shndx < SHN_LORESERVE) {
                 if (shndx >= sectionsByOldIndex.size()) {
-                    fprintf(stderr, "warning: entry %d in symbol table refers to a non-existent section, skipping\n", shndx);
+                    fprintf(stderr,
+                        "warning: %s: symbol table section %u entry %u refers to a non-existent section %u (section count %zu), skipping\n",
+                        fileName.c_str(), i, entry, shndx, sectionsByOldIndex.size());
                     continue;
                 }
                 const std::string & section = sectionsByOldIndex.at(shndx);
                 if (section.empty()) {
-                    fprintf(stderr, "warning: symbol table entry refers to an unnamed section (index %d), skipping\n", shndx);
+                    fprintf(stderr,
+                        "warning: %s: symbol table section %u entry %u refers to an unnamed section (index %u), skipping\n",
+                        fileName.c_str(), i, entry, shndx);
                     continue;
                 }
                 auto newIndex = getSectionIndex(section); // inefficient
@@ -3056,9 +3063,9 @@ static void patchElf()
         const std::string & outputFileName2 = outputFileName.empty() ? fileName : outputFileName;
 
         if (getElfType(fileContents).is32Bit)
-            patchElf2(ElfFile<Elf32_Ehdr, Elf32_Phdr, Elf32_Shdr, Elf32_Nhdr, Elf32_Addr, Elf32_Off, Elf32_Dyn, Elf32_Sym, Elf32_Versym, Elf32_Verdef, Elf32_Verdaux, Elf32_Verneed, Elf32_Vernaux, Elf32_Rel, Elf32_Rela, 32>(fileContents), fileContents, outputFileName2);
+            patchElf2(ElfFile<Elf32_Ehdr, Elf32_Phdr, Elf32_Shdr, Elf32_Nhdr, Elf32_Addr, Elf32_Off, Elf32_Dyn, Elf32_Sym, Elf32_Versym, Elf32_Verdef, Elf32_Verdaux, Elf32_Verneed, Elf32_Vernaux, Elf32_Rel, Elf32_Rela, 32>(fileContents, fileName), fileContents, outputFileName2);
         else
-            patchElf2(ElfFile<Elf64_Ehdr, Elf64_Phdr, Elf64_Shdr, Elf64_Nhdr, Elf64_Addr, Elf64_Off, Elf64_Dyn, Elf64_Sym, Elf64_Versym, Elf64_Verdef, Elf64_Verdaux, Elf64_Verneed, Elf64_Vernaux, Elf64_Rel, Elf64_Rela, 64>(fileContents), fileContents, outputFileName2);
+            patchElf2(ElfFile<Elf64_Ehdr, Elf64_Phdr, Elf64_Shdr, Elf64_Nhdr, Elf64_Addr, Elf64_Off, Elf64_Dyn, Elf64_Sym, Elf64_Versym, Elf64_Verdef, Elf64_Verdaux, Elf64_Verneed, Elf64_Vernaux, Elf64_Rel, Elf64_Rela, 64>(fileContents, fileName), fileContents, outputFileName2);
     }
 }
 
