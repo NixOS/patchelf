@@ -42,6 +42,8 @@ public:
 
 private:
 
+    std::string fileName;
+
     std::vector<Elf_Phdr> phdrs;
     std::vector<Elf_Shdr> shdrs;
 
@@ -65,7 +67,7 @@ private:
     std::vector<SectionName> sectionsByOldIndex;
 
 public:
-    explicit ElfFile(FileContents fileContents);
+    explicit ElfFile(FileContents fileContents, std::string fileName = "");
 
     [[nodiscard]] bool isChanged() const noexcept
     {

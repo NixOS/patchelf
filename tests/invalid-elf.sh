@@ -48,6 +48,8 @@ verneed_off=$(read_le "$base" "$(shdr_field $verneed 24)" 8)
 dynamic_size=$(read_le "$base" "$(shdr_field $dynamic 32)" 8)
 gnuhash=5
 gnuhash_off=$(read_le "$base" "$(shdr_field $gnuhash 24)" 8)
+symtab=36
+symtab_off=$(read_le "$base" "$(shdr_field $symtab 24)" 8)
 printf 'puts puts2\n' > "$SCRATCH/sym-map"
 
 fixture() { cp "$base" "$SCRATCH/$1"; poke "$SCRATCH/$1" "$2" "$3"; }
@@ -64,6 +66,8 @@ fixture invalid-dynstr-idx        $((dynamic_off + 8))                '\377\377\
 fixture invalid-dynstr-noterm     $((dynstr_off + dynstr_size - 1))   'A'
 fixture invalid-verneed-file      $((verneed_off + 4))                '\377\377\377\177'
 fixture invalid-unnamed-section   "$(shdr_field 1 0)"                 '\0\0\0\0'
+# st_shndx of .symtab entry 1 (a section symbol): 48 is past the 38 sections.
+fixture invalid-symbol-shndx      $((symtab_off + 1 * 24 + 6))         '\060\000'
 fixture invalid-gnuhash-buckets   "$gnuhash_off"                      '\0\0\0\0'
 fixture invalid-gnuhash-maskwords $((gnuhash_off + 8))                '\377\377\377\177'
 # sh_addralign==0 is *valid* per the ELF spec; must be handled, not rejected.
@@ -91,6 +95,7 @@ TEST_CASES="
     $SCRATCH:invalid-verneed-file
     $SCRATCH:invalid-dynamic-noterm
     $SCRATCH:invalid-unnamed-section
+    $SCRATCH:invalid-symbol-shndx
     $SCRATCH:invalid-gnuhash-buckets
     $SCRATCH:invalid-gnuhash-maskwords
     $TEST_DIR:invalid-phdr-offset
@@ -137,6 +142,10 @@ invalid_dynamic_noterm_ARGS='--add-debug-tag'
 invalid_unnamed_section_MSG='warning: .* refers to an unnamed section'
 # shellcheck disable=SC2034
 invalid_unnamed_section_ARGS='--set-rpath /x'
+# shellcheck disable=SC2034
+invalid_symbol_shndx_MSG='warning: .*invalid-symbol-shndx: symbol table section 36 entry 1 refers to a non-existent section 48 (section count 38), skipping'
+# shellcheck disable=SC2034
+invalid_symbol_shndx_ARGS='--set-rpath /x'
 # shellcheck disable=SC2034
 invalid_gnuhash_buckets_MSG='hash table header out of range'
 # shellcheck disable=SC2034
