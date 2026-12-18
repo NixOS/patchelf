@@ -51,6 +51,7 @@ src_TESTS = \
   replace-needed.sh \
   replace-add-needed.sh \
   add-debug-tag.sh \
+  set-audit.sh \
   build-resolution-cache.sh \
   build-resolution-cache-stale.sh \
   build-resolution-cache-edits.sh \

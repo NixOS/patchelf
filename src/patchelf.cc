@@ -2249,6 +2249,43 @@ void ElfFile<ElfFileParamNames>::noDefaultLib()
 }
 
 template<ElfFileParams>
+void ElfFile<ElfFileParamNames>::setAudit(const std::string & audit)
+{
+    auto shdrDynamic = findSectionHeader(".dynamic");
+    auto shdrDynStr = findSectionHeader(".dynstr");
+    auto strTab = getStrTab(shdrDynStr);
+
+    auto dynSpan = getSectionSpan<Elf_Dyn>(shdrDynamic);
+    Elf_Dyn * dynAudit = nullptr;
+    for (auto * dyn = dynSpan.begin(); dyn < dynSpan.end() && rdi(dyn->d_tag) != DT_NULL; dyn++) {
+        if (rdi(dyn->d_tag) == DT_AUDIT) {
+            dynAudit = dyn;
+            if (strTabEntry(strTab, rdi(dyn->d_un.d_val)) == audit)
+                return;
+        }
+    }
+
+    std::string & newDynStr = replaceSection(".dynstr", rdi(shdrDynStr.sh_size) + audit.size() + 1);
+    setSubstr(newDynStr, rdi(shdrDynStr.sh_size), audit + '\0');
+
+    if (dynAudit) {
+        wri(dynAudit->d_un.d_val, rdi(shdrDynStr.sh_size));
+    } else {
+        std::string & newDynamic = replaceSection(".dynamic", rdi(shdrDynamic.sh_size) + sizeof(Elf_Dyn));
+        unsigned int idx = dynNullIndex(newDynamic);
+        setSubstr(newDynamic, sizeof(Elf_Dyn), std::string(newDynamic, 0, sizeof(Elf_Dyn) * (idx + 1)));
+
+        Elf_Dyn newDyn;
+        wri(newDyn.d_tag, DT_AUDIT);
+        wri(newDyn.d_un.d_val, rdi(shdrDynStr.sh_size));
+        setSubstr(newDynamic, 0, std::string((char *) &newDyn, sizeof(Elf_Dyn)));
+    }
+
+    changed = true;
+    this->rewriteSections();
+}
+
+template<ElfFileParams>
 void ElfFile<ElfFileParamNames>::addDebugTag()
 {
     auto shdrDynamic = findSectionHeader(".dynamic");
@@ -2962,6 +2999,7 @@ static bool removeRPath = false;
 static bool setRPath = false;
 static bool addRPath = false;
 static bool addDebugTag = false;
+static std::string newAudit;
 static bool buildResolutionCache = false;
 static bool renameDynamicSymbols = false;
 static bool printRPath = false;
@@ -3031,6 +3069,9 @@ static void patchElf2(ElfFile && elfFile, const FileContents & fileContents, con
     if (addDebugTag)
         elfFile.addDebugTag();
 
+    if (!newAudit.empty())
+        elfFile.setAudit(newAudit);
+
     if (buildResolutionCache)
         elfFile.buildResolutionCache();
 
@@ -3097,6 +3138,7 @@ static void showHelp(const std::string & progName)
   [--no-sort]\t\tDo not sort program+section headers; useful for debugging patchelf.\n\
   [--clear-symbol-version SYMBOL]\n\
   [--add-debug-tag]\n\
+  [--set-audit LIBRARY]\t\tSets 'DT_AUDIT' entry to LIBRARY.\n\
   [--build-resolution-cache]\n\
   [--print-execstack]\t\tPrints whether the object requests an executable stack\n\
   [--clear-execstack]\n\
@@ -3233,6 +3275,10 @@ static int mainWrapped(int argc, char * * argv)
         }
         else if (arg == "--add-debug-tag") {
             addDebugTag = true;
+        }
+        else if (arg == "--set-audit") {
+            if (++i == argc) error("missing argument");
+            newAudit = resolveArgument(argv[i]);
         }
         else if (arg == "--build-resolution-cache") {
             buildResolutionCache = true;
