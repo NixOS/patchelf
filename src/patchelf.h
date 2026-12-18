@@ -180,6 +180,8 @@ public:
 
     void addDebugTag();
 
+    void setAudit(const std::string & audit);
+
     void buildResolutionCache();
 
     void renameDynamicSymbols(const std::unordered_map<std::string_view, std::string>&);

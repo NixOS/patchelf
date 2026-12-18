@@ -125,6 +125,11 @@ This means that when a shared library has an entry point (so that it
 can be run as an executable), the debugger does not connect to it correctly and
 symbols are not resolved.
 
+.IP "--set-audit LIBRARY"
+Sets the DT_AUDIT entry of an executable to LIBRARY, replacing any existing
+entry. The glibc dynamic loader loads it as an \fBrtld-audit\fR module, as if
+it was listed in LD_AUDIT.
+
 .IP "--print-execstack"
 Prints the state of the executable flag of the GNU_STACK program header, if present.
 

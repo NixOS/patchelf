@@ -9,6 +9,7 @@ _patchelf_needed_libraries() {
         --interpreter            1
         --set-os-abi             1
         --set-soname             1
+        --set-audit              1
         --set-rpath              1
         --add-rpath              1
         --allowed-rpath-prefixes 1
@@ -60,6 +61,7 @@ local options=(
   '--no-default-lib[Marks the object so that the search for dependencies of this object will ignore any default library search paths]'
   '--no-sort[Do not sort program headers or section headers]'
   '*--clear-symbol-version[Clears the version of the dynamic symbol SYMBOL]:SYMBOL:'
+  '--set-audit[Sets DT_AUDIT entry of an executable to LIBRARY]:LIBRARY:_files'
   '--add-debug-tag[Adds DT_DEBUG tag to the .dynamic section if not yet present in an ELF object]'
   '--build-resolution-cache[Records resolved DT_NEEDED paths in a .note.nixos.ldcache note so a loader can skip the run-path search]'
   '--print-execstack[Prints the state of the executable flag of the GNU_STACK program header, if present]'
