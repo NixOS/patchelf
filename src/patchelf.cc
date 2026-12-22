@@ -864,7 +864,7 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsLibrary()
     if (alignStartPage > maxSegmentAlignment)
         error("segment alignment is implausibly large; refusing to grow file");
 
-    debug("last page is 0x%llx\n", (unsigned long long) startPage);
+    debug("last segment ends at 0x%llx\n", (unsigned long long) startPage);
     debug("first page is 0x%llx\n", (unsigned long long) firstPage);
 
     /* When normalizing note segments we will in the worst case be adding
@@ -938,6 +938,10 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsLibrary()
     auto startPageSlack = startPage > startOffset ? startPage - startOffset : 0;
     startPage = startOffset + roundUp(startPageSlack, alignStartPage);
 
+    debug("placing sections at offset 0x%llx, page 0x%llx, alignment 0x%x\n",
+        (unsigned long long) startOffset, (unsigned long long) startPage,
+        alignStartPage);
+
     // In older version of binutils (2.30), readelf would check if the dynamic
     // section segment is strictly smaller than the file (and not same size).
     // By making it one byte larger, we don't break readelf.
@@ -957,6 +961,8 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsLibrary()
         auto segEnd = roundUp(rdi(lastSeg.p_offset) + rdi(lastSeg.p_memsz), alignStartPage);
 
         if (segEnd == startOffset) {
+            debug("extending last PT_LOAD segment\n");
+
             auto newSz = startOffset + neededSpace - rdi(lastSeg.p_offset);
 
             wri(lastSeg.p_filesz, wri(lastSeg.p_memsz, newSz));
