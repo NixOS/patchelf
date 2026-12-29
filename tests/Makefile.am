@@ -38,6 +38,7 @@ src_TESTS = \
   change-abi.sh \
   grow-file.sh \
   executable-page-growth.sh \
+  executable-low-address.sh \
   executable-header-rewrite.sh \
   header-load-pht-growth.sh \
   strip-gap-rewrite.sh \
