@@ -1331,7 +1331,20 @@ void ElfFile<ElfFileParamNames>::rewriteSections(bool force)
         rewriteSectionsLibrary();
     } else if (rdi(hdr()->e_type) == ET_EXEC) {
         debug("this is an executable\n");
-        rewriteSectionsExecutable();
+        /* rewriteSectionsExecutable() puts new pages in front of the first
+           segment. Linux maps nothing below vm.mmap_min_addr, which is 64 KiB
+           on many systems and at most 32 KiB on ARM. An executable that starts
+           there has to grow at its end, like a library. */
+        const Elf_Addr mmapMinAddr = rdi(hdr()->e_machine) == EM_ARM ? 0x8000 : 0x10000;
+        bool roomInFront = std::none_of(phdrs.begin(), phdrs.end(),
+            [&](const Elf_Phdr & phdr) {
+                return rdi(phdr.p_type) == PT_LOAD &&
+                    rdi(phdr.p_vaddr) < mmapMinAddr + getPageSize();
+            });
+        if (roomInFront)
+            rewriteSectionsExecutable();
+        else
+            rewriteSectionsLibrary();
     } else error("unknown ELF type");
 }
 

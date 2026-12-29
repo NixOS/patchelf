@@ -18,7 +18,10 @@ if ! ${READELF} -h "${SCRATCH}/main" | grep -q "Type:.*EXEC"; then
 fi
 
 ${PATCHELF} --set-rpath "$(pwd)/${SCRATCH}/libs" "${SCRATCH}/main"
-./pad-to-page "${SCRATCH}/main"
+# On riscv64 executables start at the lowest address that can be mapped, so the
+# rpath went into a new segment, and the section header table with it. It cannot
+# be padded there, nor is it rewritten in place. The rest still has to work.
+./pad-to-page "${SCRATCH}/main" || test "$(uname -m)" = riscv64
 
 ${PATCHELF} --build-resolution-cache "${SCRATCH}/main"
 
