@@ -3,9 +3,10 @@
 # size, like RHEL-style distro builds, gets its rewritten dynamic sections
 # appended as a new LOAD segment. patchelf used to round both the segment's
 # file offset and its virtual address up to the alignment, padding small
-# libraries out to whole mebibytes. Only the difference between the two has
+# libraries out to whole megabytes. Only the difference between the two has
 # to be a multiple of the alignment, so the rewrite must stay tight.
 SCRATCH=scratch/$(basename "$0" .sh)
+READELF=${READELF:-readelf}
 
 rm -rf "${SCRATCH}"
 mkdir -p "${SCRATCH}"
@@ -28,5 +29,31 @@ after=$(wc -c < "${SCRATCH}/libmaxpage.so")
 limit=$(( (before + 2097151) / 2097152 * 2097152 ))
 if test "$after" -gt "$limit"; then
     echo "file grew from $before to $after bytes, rewrite padded to the alignment"
+    exit 1
+fi
+
+# Every LOAD must keep p_vaddr and p_offset congruent modulo p_align.
+# glibc versions before 2.35 refuse to map a DSO whose LOADs violate
+# this, see #492: the padding behaviour used to guarantee it by
+# rounding both values, the tight placement guarantees it by picking
+# the virtual address as the offset plus a multiple of the alignment.
+bad_loads=$(${READELF} -W -l "${SCRATCH}/libmaxpage.so" | awk '
+    function hex(x,  i, c, n) {
+        sub(/^0x/, "", x)
+        n = 0
+        for (i = 1; i <= length(x); i++) {
+            c = tolower(substr(x, i, 1))
+            n = n * 16 + index("0123456789abcdef", c) - 1
+        }
+        return n
+    }
+    /LOAD/ {
+        align = hex($NF)
+        if (align > 0 && (hex($3) - hex($2)) % align != 0)
+            print
+    }')
+if test -n "${bad_loads}"; then
+    echo "LOAD segments violate the p_vaddr/p_offset congruence modulo p_align:"
+    echo "${bad_loads}"
     exit 1
 fi
