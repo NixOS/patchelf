@@ -103,7 +103,7 @@ private:
 
     void sortShdrs();
 
-    void shiftFile(unsigned int extraPages, size_t sizeOffset, size_t extraBytes);
+    void shiftFile(size_t extraPages, size_t sizeOffset, size_t extraBytes);
 
     [[nodiscard]] std::string getSectionName(const Elf_Shdr & shdr) const;
 

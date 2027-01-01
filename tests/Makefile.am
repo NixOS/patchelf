@@ -39,6 +39,7 @@ src_TESTS = \
   grow-file.sh \
   executable-page-growth.sh \
   executable-header-rewrite.sh \
+  executable-header-underrun.sh \
   header-load-pht-growth.sh \
   strip-gap-rewrite.sh \
   no-dynamic-section.sh \
