@@ -511,7 +511,7 @@ static uint64_t roundUp(uint64_t n, uint64_t m)
 
 
 template<ElfFileParams>
-void ElfFile<ElfFileParamNames>::shiftFile(unsigned int extraPages, size_t startOffset, size_t extraBytes)
+void ElfFile<ElfFileParamNames>::shiftFile(size_t extraPages, size_t startOffset, size_t extraBytes)
 {
     assert(startOffset >= sizeof(Elf_Ehdr));
 
@@ -519,7 +519,7 @@ void ElfFile<ElfFileParamNames>::shiftFile(unsigned int extraPages, size_t start
     assert(oldSize > startOffset);
 
     /* Move the entire contents of the file after 'startOffset' by 'extraPages' pages further. */
-    unsigned int shift = extraPages * getPageSize();
+    size_t shift = extraPages * getPageSize();
     fileContents->resize(oldSize + shift, 0);
     memmove(fileContents->data() + startOffset + shift, fileContents->data() + startOffset, oldSize - startOffset);
     memset(fileContents->data() + startOffset, 0, shift);
@@ -1169,7 +1169,7 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsExecutable()
             return (rdi(findSectionHeader(i.first).sh_flags) & SHF_WRITE) != 0;
         });
 
-    unsigned int neededPages = 0;
+    size_t neededPages = 0;
     if (reuseHeaderLoad) {
         /* strip may remove file padding while leaving a virtual gap.
            File growth keeps the replacement before startOffset. Virtual
@@ -1180,6 +1180,8 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsExecutable()
         size_t virtualGrowth = originalHeaderBase + neededSpace > reservedPage
             ? originalHeaderBase + neededSpace - reservedPage : 0;
         size_t growth = std::max(fileGrowth, virtualGrowth);
+        if (growth > firstPage || growth > originalHeaderBase)
+            error("virtual address space underrun!");
         if (growth != 0)
             neededPages = roundUp(growth, getPageSize()) / getPageSize();
     } else if (neededSpace > startOffset ||
@@ -1199,7 +1201,7 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsExecutable()
 
     if (neededPages != 0) {
         debug("needed space is %d\n", neededSpace);
-        debug("needed pages is %d\n", neededPages);
+        debug("needed pages is %zu\n", neededPages);
         if (neededPages * getPageSize() > firstPage ||
             (reuseHeaderLoad && neededPages * getPageSize() > originalHeaderBase))
             error("virtual address space underrun!");
