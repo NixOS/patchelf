@@ -1635,6 +1635,11 @@ void ElfFile<ElfFileParamNames>::modifySoname(sonameMode op, const std::string &
     }
 
     auto shdrDynamic = findSectionHeader(".dynamic");
+    if (rdi(shdrDynamic.sh_type) == SHT_NOBITS) {
+        debug("no dynamic section\n");
+        return;
+    }
+
     auto shdrDynStr = findSectionHeader(".dynstr");
     auto strTab = getStrTab(shdrDynStr);
 
@@ -1976,6 +1981,11 @@ void ElfFile<ElfFileParamNames>::removeNeeded(const std::set<std::string> & libs
     if (libs.empty()) return;
 
     auto shdrDynamic = findSectionHeader(".dynamic");
+    if (rdi(shdrDynamic.sh_type) == SHT_NOBITS) {
+        debug("no dynamic section\n");
+        return;
+    }
+
     auto shdrDynStr = findSectionHeader(".dynstr");
     auto strTab = getStrTab(shdrDynStr);
 
@@ -2002,6 +2012,11 @@ void ElfFile<ElfFileParamNames>::replaceNeeded(const std::map<std::string, std::
     if (libs.empty()) return;
 
     auto shdrDynamic = findSectionHeader(".dynamic");
+    if (rdi(shdrDynamic.sh_type) == SHT_NOBITS) {
+        debug("no dynamic section\n");
+        return;
+    }
+
     auto shdrDynStr = findSectionHeader(".dynstr");
     auto strTab = getStrTab(shdrDynStr);
 
@@ -2146,6 +2161,11 @@ void ElfFile<ElfFileParamNames>::addNeeded(const std::set<std::string> & libs)
     if (libs.empty()) return;
 
     auto shdrDynamic = findSectionHeader(".dynamic");
+    if (rdi(shdrDynamic.sh_type) == SHT_NOBITS) {
+        debug("no dynamic section\n");
+        return;
+    }
+
     auto shdrDynStr = findSectionHeader(".dynstr");
 
     unsigned int length = 0;
@@ -2214,6 +2234,10 @@ template<ElfFileParams>
 void ElfFile<ElfFileParamNames>::noDefaultLib()
 {
     auto shdrDynamic = findSectionHeader(".dynamic");
+    if (rdi(shdrDynamic.sh_type) == SHT_NOBITS) {
+        debug("no dynamic section\n");
+        return;
+    }
 
     auto dynSpan = getSectionSpan<Elf_Dyn>(shdrDynamic);
     auto dynFlags1 = (Elf_Dyn *)nullptr;
@@ -2252,6 +2276,10 @@ template<ElfFileParams>
 void ElfFile<ElfFileParamNames>::addDebugTag()
 {
     auto shdrDynamic = findSectionHeader(".dynamic");
+    if (rdi(shdrDynamic.sh_type) == SHT_NOBITS) {
+        debug("no dynamic section\n");
+        return;
+    }
 
     auto dynSpan = getSectionSpan<Elf_Dyn>(shdrDynamic);
     for (auto * dyn = dynSpan.begin(); dyn < dynSpan.end() && rdi(dyn->d_tag) != DT_NULL; dyn++) {

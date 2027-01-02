@@ -42,6 +42,7 @@ src_TESTS = \
   header-load-pht-growth.sh \
   strip-gap-rewrite.sh \
   no-dynamic-section.sh \
+  debug-file-edits.sh \
   args-from-file.sh \
   basic-flags.sh \
   set-empty-rpath.sh \
