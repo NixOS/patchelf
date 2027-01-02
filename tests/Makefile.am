@@ -1,6 +1,6 @@
 LIBS =
 
-check_PROGRAMS = simple-pie simple simple-execstack main main-no-pie main-no-pie-rpath main-emit-relocs pad-to-page too-many-strtab main-scoped big-dynstr no-rpath contiguous-note-sections large-page
+check_PROGRAMS = simple-pie simple simple-execstack main main-no-pie main-no-pie-rpath main-emit-relocs pad-to-page too-many-strtab main-scoped big-dynstr no-rpath contiguous-note-sections large-page dynamic-symbol
 
 no_rpath_arch_TESTS = \
   no-rpath-alpha.sh \
@@ -42,6 +42,7 @@ src_TESTS = \
   header-load-pht-growth.sh \
   strip-gap-rewrite.sh \
   no-dynamic-section.sh \
+  dynamic-symbol.sh \
   args-from-file.sh \
   basic-flags.sh \
   set-empty-rpath.sh \
@@ -103,6 +104,10 @@ simple_LDFLAGS = -Wl,-z,noexecstack
 
 simple_pie_SOURCES = simple.c
 simple_pie_CFLAGS = -fPIC -pie
+
+dynamic_symbol_SOURCES = dynamic-symbol.c
+dynamic_symbol_CFLAGS = -fPIC
+dynamic_symbol_LDFLAGS = -pie
 
 simple_execstack_SOURCES = simple.c
 simple_execstack_CFLAGS =

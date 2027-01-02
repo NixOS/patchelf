@@ -1326,6 +1326,13 @@ void ElfFile<ElfFileParamNames>::rewriteSections(bool force)
         debug("replacing section '%s' with size %d\n",
             i.first.c_str(), i.second.size());
 
+    bool hadDynamic = false;
+    Elf_Addr oldDynamicAddr = 0;
+    if (auto shdr = tryFindSectionHeader(".dynamic")) {
+        oldDynamicAddr = rdi(shdr->get().sh_addr);
+        hadDynamic = true;
+    }
+
     if (rdi(hdr()->e_type) == ET_DYN) {
         debug("this is a dynamic library\n");
         rewriteSectionsLibrary();
@@ -1333,6 +1340,43 @@ void ElfFile<ElfFileParamNames>::rewriteSections(bool force)
         debug("this is an executable\n");
         rewriteSectionsExecutable();
     } else error("unknown ELF type");
+
+    if (hadDynamic) {
+        auto shdrDynamic = tryFindSectionHeader(".dynamic");
+        if (shdrDynamic) {
+            Elf_Addr newDynamicAddr = rdi(shdrDynamic->get().sh_addr);
+            if (newDynamicAddr != oldDynamicAddr) {
+                for (auto & shdr : shdrs) {
+                    if (rdi(shdr.sh_type) == SHT_SYMTAB ||
+                        rdi(shdr.sh_type) == SHT_DYNSYM) {
+                        auto link = rdi(shdr.sh_link);
+                        if (link == 0 || link >= shdrs.size() ||
+                            rdi(shdrs.at(link).sh_type) != SHT_STRTAB)
+                            continue;
+                        auto strTab = getStrTab(shdrs.at(link));
+                        for (auto & sym : getSectionSpan<Elf_Sym>(shdr)) {
+                            if (strcmp(strTabEntry(strTab, rdi(sym.st_name)), "_DYNAMIC") == 0 &&
+                                rdi(sym.st_value) != newDynamicAddr) {
+                                debug("updating _DYNAMIC from 0x%llx to 0x%llx\n",
+                                    (unsigned long long) rdi(sym.st_value),
+                                    (unsigned long long) newDynamicAddr);
+                                wri(sym.st_value, newDynamicAddr);
+                            }
+                        }
+                    } else if (rdi(shdr.sh_type) == SHT_RELA) {
+                        for (auto & rel : getSectionSpan<Elf_Rela>(shdr)) {
+                            auto addend = rdi(rel.r_addend);
+                            if (static_cast<Elf_Addr>(addend) == oldDynamicAddr) {
+                                Elf_Addr newAddend = static_cast<Elf_Addr>(addend) +
+                                    (newDynamicAddr - oldDynamicAddr);
+                                wri(rel.r_addend, static_cast<decltype(addend)>(newAddend));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 
